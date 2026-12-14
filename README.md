@@ -1,5 +1,16 @@
 # Friotaíoch AirGap Wallet
 
+## Downloads
+
+| Platform | Download |
+| --- | --- |
+| Windows x64 | [v0.3.14 Tauri wallet](https://github.com/lieschenn/friotaioch-airgap-wallet/releases/tag/v0.3.14) |
+| Linux x64 | [v0.3.12 Electron AppImage](https://github.com/lieschenn/friotaioch-airgap-wallet/releases/download/v0.3.12/Friotaioch.AirGap.Wallet-0.3.12.AppImage) |
+
+The Windows release includes a SHA-256 checksum and source archives.
+
+The build instructions below apply to the Electron edition on this branch. See the [v0.3.14 Tauri source](https://github.com/lieschenn/friotaioch-airgap-wallet/tree/v0.3.14) and [current Tauri README](https://github.com/lieschenn/friotaioch-airgap-wallet/tree/codex/tauri-0.3.14-preview#readme) for the latest Windows release.
+
 An early desktop wallet coordinator for the classic SegWit v0 (P2WPKH) address type on FRIO mainnet. The desktop wallet is watch-only: it keeps an AirGap public account descriptor, asks a local Friotaíoch Core node to prepare a PSBT, and passes the unsigned and signed PSBTs between the computer and AirGap Vault using animated QR codes.
 
 The app does not ask for or store a recovery phrase or private key. It stores the public descriptor locally and can reconnect to the node when reopened. RPC credentials are encrypted with the operating system's secure storage; they are sent only to the local node at `127.0.0.1:51777`. If secure credential storage is unavailable, the app keeps the login in memory for that session and reports that it could not save auto-connect settings.
