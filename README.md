@@ -1,12 +1,21 @@
 # Friotaíoch AirGap Wallet
 
-A Tauri desktop app with a Rust backend and the established Electron release interface. It connects a local Friotaíoch Core watch-only wallet to AirGap Vault. AirGap keeps the private keys and signs transactions offline; this desktop app stores only public account details and passes PSBTs between AirGap and the local node with QR codes.
+A watch-only desktop app built with Tauri and Rust. It connects a local Friotaíoch Core watch-only wallet to AirGap Vault. AirGap keeps the private keys and signs transactions offline; this desktop app stores only public account details and passes PSBTs between AirGap and the local node with QR codes.
 
 The app never asks for a recovery phrase or private key. It does not read or store `wallet.dat`. Node RPC credentials can be saved in the operating system credential store and are sent only to the loopback node at `127.0.0.1:51777`.
 
+## Downloads
+
+| Platform | Download |
+| --- | --- |
+| Windows x64 | [v0.3.14 Tauri wallet](https://github.com/lieschenn/friotaioch-airgap-wallet/releases/tag/v0.3.14) |
+| Linux x64 | [v0.3.12 Electron AppImage](https://github.com/lieschenn/friotaioch-airgap-wallet/releases/download/v0.3.12/Friotaioch.AirGap.Wallet-0.3.12.AppImage) |
+
+The Windows release includes a SHA-256 checksum and source archives.
+
 ## Status
 
-This is experimental wallet software and has not had an independent security audit. The Tauri preview uses the same web interface and AirGap QR libraries as the last Electron release, with node access and credential storage handled by Rust. It still needs end-to-end checks with a real FRIO node and AirGap Vault before it should be used with meaningful funds. Verify the destination and amount on both screens and test with a small amount first.
+This is experimental wallet software and has not had an independent security audit. The Windows executable was built locally. Linux packaging and a physical AirGap signing round trip were not verified before publishing v0.3.14. Verify the destination and amount on both screens and test with a small amount first.
 
 ## Requirements
 
@@ -52,13 +61,13 @@ On Linux, install the [Tauri system prerequisites](https://v2.tauri.app/start/pr
 3. Scan the QR or paste the public descriptor. AirGap may export a `zpub`; the app converts its extended-key version to descriptor-standard `xpub` form without changing the public key or chain code.
 4. Wait for the node to scan the account.
 
-The Receive page shows numbered BIP84 addresses, including address `#0`, and each FRIO address's Bitcoin `bc1…` equivalent. The distinctive FRIO prefix/checksum are green, the Bitcoin prefix/checksum are orange, and the shared address data is neutral. This helps compare the address with the one displayed by AirGap.
+The app derives receive addresses locally from the paired public descriptor. The Receive page shows numbered BIP84 addresses, including address `#0`, and each FRIO address's Bitcoin `bc1…` equivalent. The distinctive FRIO prefix/checksum are green, the Bitcoin prefix/checksum are orange, and the shared address data is neutral. This helps compare the address with the one displayed by AirGap.
 
 ## Send flow
 
-The node prepares a watch-only PSBT. Before showing a signing QR, the app checks the destination script and exact amount, the selected inputs and their BIP84 derivations, the fee, and any change output. Change is routed to the first selected input's source address, as configured in this project.
+The node prepares a watch-only PSBT. Before showing a signing QR, the app checks the destination script and exact amount, the selected inputs and their BIP84 derivations, the fee, and any change output. Change goes to the first selected input’s source address. Address reuse makes transactions easier to link publicly. Amounts can be entered in increments of one satoshi (0.00000001 FRIO). Friotaíoch Core may require a larger output under its dust policy.
 
-The app displays a transaction review and an AirGap-style summary, then sends an animated or (for small payloads) one-frame `crypto-psbt` QR. After AirGap returns a signed PSBT, the app checks that the unsigned transaction is unchanged and independently verifies each P2WPKH ECDSA signature against the paired public key and `SIGHASH_ALL`. It also checks the finalized transaction again before offering a separate broadcast action.
+The app displays a transaction review and an AirGap-style summary, then sends an animated or (for small payloads) one-frame `crypto-psbt` QR. After AirGap returns a signed PSBT, the app checks that the unsigned transaction is unchanged and independently verifies each P2WPKH ECDSA signature against the paired public key and `SIGHASH_ALL`. After you confirm broadcast, Rust constructs the final transaction locally from the reviewed inputs, outputs, and verified signatures and sends it through your node.
 
 Send destinations may be FRIO SegWit addresses or Bitcoin `bc1…` witness addresses, including Taproot destinations. Spending inputs are limited to the paired single-signature BIP84 P2WPKH account. Taproot inputs, multisig, P2QR, custom derivation paths, and testnet are not supported.
 
@@ -67,7 +76,7 @@ Send destinations may be FRIO SegWit addresses or Bitcoin `bc1…` witness addre
 - Private keys and recovery phrases remain in AirGap Vault. The desktop app never imports them.
 - The app's node RPC client is restricted to loopback, checks FRIO mainnet, and uses a method allowlist.
 - RPC passwords are stored only in the operating system credential store when automatic reconnect is enabled; otherwise they remain in memory for the session.
-- The app does not query explorers or hosted wallet services. Activity details and broadcast use the configured local node.
+- Activity details and broadcast use the configured local node. Choosing **Open in FRIO explorer** opens that transaction in your browser.
 - This software is experimental and is not an audited hardware wallet. Human checks still matter: verify the account, recipient, amount, change, and fee on both devices before signing or broadcasting.
 
 ## License
