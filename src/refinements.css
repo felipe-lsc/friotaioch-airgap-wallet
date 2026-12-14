@@ -28,11 +28,11 @@ textarea {
 .brand-mark {
   width: 40px;
   height: 40px;
-  padding: 3px;
-  border: 1px solid rgba(60, 190, 135, .22);
-  border-radius: 12px;
-  background: linear-gradient(145deg, #172720, #101916);
-  box-shadow: 0 5px 14px rgba(0, 0, 0, .2);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .brand-name {

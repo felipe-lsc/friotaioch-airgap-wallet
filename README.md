@@ -1,22 +1,26 @@
 # Friotaíoch AirGap Wallet
 
-An early desktop wallet coordinator for the classic SegWit v0 (P2WPKH) address type on FRIO mainnet. The desktop wallet is watch-only: it keeps an AirGap public account descriptor, asks a local Friotaíoch Core node to prepare a PSBT, and passes the unsigned and signed PSBTs between the computer and AirGap Vault using animated QR codes.
+A Tauri desktop app with a Rust backend and the established Electron release interface. It connects a local Friotaíoch Core watch-only wallet to AirGap Vault. AirGap keeps the private keys and signs transactions offline; this desktop app stores only public account details and passes PSBTs between AirGap and the local node with QR codes.
 
-The app does not ask for or store a recovery phrase or private key. It stores the public descriptor locally and can reconnect to the node when reopened. RPC credentials are encrypted with the operating system's secure storage; they are sent only to the local node at `127.0.0.1:51777`. If secure credential storage is unavailable, the app keeps the login in memory for that session and reports that it could not save auto-connect settings.
+The app never asks for a recovery phrase or private key. It does not read or store `wallet.dat`. Node RPC credentials can be saved in the operating system credential store and are sent only to the loopback node at `127.0.0.1:51777`.
+
+## Status
+
+This is experimental wallet software and has not had an independent security audit. The Tauri preview uses the same web interface and AirGap QR libraries as the last Electron release, with node access and credential storage handled by Rust. It still needs end-to-end checks with a real FRIO node and AirGap Vault before it should be used with meaningful funds. Verify the destination and amount on both screens and test with a small amount first.
 
 ## Requirements
 
-- A synced Friotaíoch Core mainnet node on this computer.
-- RPC enabled on the node's loopback interface.
-- AirGap Vault on a separate phone, with a Bitcoin SegWit account at `m/84'/0'/0'`.
-- For QR signing, use AirGap Vault 3.12 or newer; Bitcoin watch-only PSBT support was introduced in 3.12.
-- Node.js 20 or newer and pnpm to run or package this source.
+- A synced Friotaíoch Core mainnet node with local RPC enabled.
+- AirGap Vault on a separate phone, paired to a Bitcoin SegWit account at `m/84'/0'/0'`.
+- Node.js 22.12 or newer and pnpm 11 to build the web frontend.
+- Rust 1.99.1 to build the Tauri desktop app (the version is pinned in `rust-toolchain.toml`).
+- A camera to scan the signed transaction QR from AirGap Vault.
 
-The node's genesis block is checked before the app imports an account. The node wallets it creates are descriptor-only with private keys disabled. Each paired public account uses its own named watch-only wallet. The app saves each public descriptor on this computer and can also rediscover the app-created watch-only wallets on reconnect. After pairing an account once, use the wallet selector in the top bar to switch between saved accounts without rescanning their QR codes. Pair a new account by scanning its QR once. Wallet history may take time to scan from the chain's first block.
+The app checks the FRIO mainnet genesis block before importing public descriptors. It creates or loads only named descriptor wallets with private keys disabled. Each AirGap account has its own watch-only node wallet and can be saved in the desktop app for later switching.
 
 ## Enable local RPC
 
-In the Friotaíoch Core configuration file (`friotaioch.conf`), set a local RPC username and a long random password:
+In `friotaioch.conf`, configure RPC on the local loopback interface:
 
 ```ini
 server=1
@@ -26,57 +30,46 @@ rpcbind=127.0.0.1
 rpcallowip=127.0.0.1
 ```
 
-Restart Friotaíoch Core. Enter the same credentials in the app's Settings. The app rejects remote RPC hosts and checks the FRIO mainnet genesis hash before using the node.
+Restart Friotaíoch Core and enter the same credentials in the app Settings. The app accepts only HTTP RPC on `127.0.0.1:51777` or `[::1]:51777` and checks the mainnet genesis hash.
 
-## Run from source
+## Run or build
 
-```text
+From the project root, install the frontend dependencies and start the Tauri preview:
+
+```sh
 pnpm install
-pnpm start
+pnpm dev
 ```
 
-If pnpm reports blocked dependency build scripts, use `pnpm approve-builds` to allow the Electron install script, then run `pnpm install` again. Electron's install script downloads the desktop runtime needed to launch and package the app.
+To build the desktop bundles, use `pnpm build`, `pnpm pack:win`, or `pnpm pack:linux`. The frontend is compiled from the shared `index.html` and `src/` files by Vite. Tauri loads those files locally in its webview; wallet RPC, key normalization, and operating-system credential-store access run in Rust.
 
-To package a Windows portable app:
+On Linux, install the [Tauri system prerequisites](https://v2.tauri.app/start/prerequisites/) before building. The normal `start`, `build`, and `pack:*` commands use Tauri.
 
-```text
-pnpm run pack:win
-```
-
-The package is written to `release/`. `pnpm run pack:linux` creates a Linux AppImage on a Linux build machine.
-
-## Pair AirGap Vault
+## Pair an AirGap account
 
 1. Connect to the local FRIO node.
-2. In AirGap Vault, select its Bitcoin **SegWit** account, choose **Sparrow Wallet**, and show the account QR.
-3. Scan that QR in the desktop app. AirGap may export the BIP84 account key as a `zpub`; the app validates it and converts only the extended-key version and checksum to descriptor-standard `xpub` form for `wpkh()`. The public key and chain code remain unchanged. It does not import the Vault's seed.
-4. Wait for Friotaíoch Core to finish scanning the account.
+2. In AirGap Vault, open the Bitcoin **SegWit** account, choose **Sparrow Wallet**, and show its output descriptor QR.
+3. Scan the QR or paste the public descriptor. AirGap may export a `zpub`; the app converts its extended-key version to descriptor-standard `xpub` form without changing the public key or chain code.
+4. Wait for the node to scan the account.
 
-The receive page opens on the deterministic first receive address, index `#0`, and lists addresses with their actual BIP84 index. It also shows the Bitcoin `bc1…` equivalent AirGap displays. The conversion preserves the same witness data and recalculates the Bech32 checksum for Bitcoin's `bc` prefix; green highlights FRIO-only prefix/checksum characters, orange highlights Bitcoin-only characters, and the shared address data stays neutral. This is a display aid; the FRIO node still derives and validates the actual FRIO address. Address derivation uses the checksummed descriptor returned by Friotaíoch Core. Balance and activity refresh independently, so an address-derivation problem does not hide wallet funds or history. Balance reads combine Core's trusted `mine` and `watchonly` buckets and cross-check the legacy watch-only `getbalance` result for compatibility. Use **Show next receive address** to move to the next index. Reconnecting with an existing descriptor preserves its current Core range and does not try to shrink it.
-
-Use only a standard BIP84 single-signature SegWit account with the `m/84'/0'/0'` origin. The app accepts P2WPKH descriptors only.
+The Receive page shows numbered BIP84 addresses, including address `#0`, and each FRIO address's Bitcoin `bc1…` equivalent. The distinctive FRIO prefix/checksum are green, the Bitcoin prefix/checksum are orange, and the shared address data is neutral. This helps compare the address with the one displayed by AirGap.
 
 ## Send flow
 
-The local node first selects inputs for a watch-only PSBT. The app resolves the first selected input to its FRIO SegWit address, then rebuilds the PSBT with those exact inputs and sets that address as the change destination. This returns change to the same address that received the source funds instead of deriving a fresh internal change address. Reusing an address makes transactions easier to link publicly. The app requests classic BIP174 PSBT v0, places the recipient at output `#0` and change at `#1` when change exists, verifies the recipient script and exact satoshi amount, and adds an explicit `SIGHASH_ALL` field to each input whose sighash is unspecified. The app will not show a signing QR if the node cannot identify a valid source address, returns PSBT v2, or omits the paired account's BIP84 derivation metadata from an input. Before signing, the QR screen includes an AirGap comparison panel with the paired account and its BTC equivalent address, total input amount, recipient operation count, fee, source addresses, every output, and derivation paths when available. The panel displays Bitcoin `bc1…` equivalents beside their FRIO addresses so the details can be compared with AirGap Vault's review. The app shows the recipient, fee, change address, and every output before displaying an animated BC-UR `crypto-psbt` QR. A one-frame QR option is available for small transactions, but both QR modes carry the same PSBT. The signed-QR scanner reports unique fragment progress for animated UR responses and accepts a single-frame base64 PSBT. In AirGap Vault, open the Bitcoin SegWit account and choose **Scan QR**, then keep the signed QR in the camera view until all fragments arrive and the review opens. The app compares the returned transaction's inputs and outputs with the original before offering a separate broadcast action.
+The node prepares a watch-only PSBT. Before showing a signing QR, the app checks the destination script and exact amount, the selected inputs and their BIP84 derivations, the fee, and any change output. Change is routed to the first selected input's source address, as configured in this project.
 
-## FRIO and AirGap compatibility
+The app displays a transaction review and an AirGap-style summary, then sends an animated or (for small payloads) one-frame `crypto-psbt` QR. After AirGap returns a signed PSBT, the app checks that the unsigned transaction is unchanged and independently verifies each P2WPKH ECDSA signature against the paired public key and `SIGHASH_ALL`. It also checks the finalized transaction again before offering a separate broadcast action.
 
-Friotaíoch documents classic P2WPKH SegWit v0 addresses (`frio1q…`) alongside its post-quantum address types. The app asks the FRIO node to derive and validate addresses; it never changes a Bitcoin address prefix as a text operation.
+Send destinations may be FRIO SegWit addresses or Bitcoin `bc1…` witness addresses, including Taproot destinations. Spending inputs are limited to the paired single-signature BIP84 P2WPKH account. Taproot inputs, multisig, P2QR, custom derivation paths, and testnet are not supported.
 
-For classic SegWit, the signing script and ECDSA rules are compatible with the Bitcoin PSBT flow AirGap Vault supports. The PSBT contains scripts and derivation data rather than a network HRP, so AirGap's Bitcoin screen may display a Bitcoin-formatted equivalent address. Compare the destination and amount shown by this app with what AirGap Vault shows before approving. A FRIO Isolated Module would be useful for native FRIO account labels/address display inside AirGap itself; it is not needed for this desktop app's PSBT coordinator flow.
+## Security scope
 
-## Scope and status
+- Private keys and recovery phrases remain in AirGap Vault. The desktop app never imports them.
+- The app's node RPC client is restricted to loopback, checks FRIO mainnet, and uses a method allowlist.
+- RPC passwords are stored only in the operating system credential store when automatic reconnect is enabled; otherwise they remain in memory for the session.
+- The app does not query explorers or hosted wallet services. Activity details and broadcast use the configured local node.
+- This software is experimental and is not an audited hardware wallet. Human checks still matter: verify the account, recipient, amount, change, and fee on both devices before signing or broadcasting.
 
-- Supports FRIO mainnet, single-signature BIP84 P2WPKH only.
-- Requires a local synced Friotaíoch Core node; it does not query a third-party explorer or broadcast through a hosted service.
-- Does not support Taproot, multisig, P2QR, testnet, or custom derivation paths.
-- Reconnects automatically by default after the first successful connection; turn off **Reconnect automatically** in Settings to disable it.
-- This is experimental software. Review and verify the transaction on both screens before broadcasting. AirGap Vault's black-camera failure has not been reproduced locally; use the on-screen compatibility report to help identify PSBT metadata mismatches without sharing the transaction itself.
+## License
 
-## References
-
-- [Friotaíoch technical brief](https://www.friotaioch.com/whitepaper.pdf)
-- [AirGap: setup Sparrow with AirGap Vault](https://support.airgap.it/guides/sparrow/)
-- [AirGap: Isolated Modules](https://support.airgap.it/isolated-module/)
-- [BIP 173: Bech32 address format](https://github.com/bitcoin/bips/blob/master/bip-0173.mediawiki)
+MIT. See [LICENSE](LICENSE).
