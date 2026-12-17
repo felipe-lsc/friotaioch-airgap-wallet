@@ -1,0 +1,163 @@
+/* Small interaction and readability refinements for the wallet interface. */
+.amount-wrap:focus-within {
+  border-color: #b9e86c;
+  box-shadow: 0 0 0 4px rgba(185, 232, 108, .16);
+}
+
+.amount-wrap input {
+  min-width: 0;
+  caret-color: #c9f27f;
+  font-size: 16px;
+}
+
+.amount-wrap input::selection {
+  background: rgba(185, 232, 108, .38);
+  color: #fff;
+}
+
+.amount-hint {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.button-primary {
+  background: #b8e769;
+  color: #15200c;
+}
+
+.button-primary:hover {
+  background: #c6f27a;
+}
+
+.button-primary:disabled {
+  background: #789743;
+  color: #f5f8ec;
+  opacity: .92;
+}
+
+.button:focus-visible,
+.activity-filter:focus-visible,
+.address-row-actions .copy-button:focus-visible {
+  outline: 3px solid rgba(185, 232, 108, .8);
+  outline-offset: 2px;
+}
+
+.toast {
+  z-index: 40;
+  bottom: 26px;
+  max-width: min(90vw, 720px);
+  padding: 14px 19px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.address-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+}
+
+.address-row-actions .button {
+  height: 31px;
+  min-width: 54px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.activity-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -8px 0 13px;
+}
+
+.activity-filter {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid #2b363f;
+  border-radius: 18px;
+  background: #11171e;
+  color: #aebbb7;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.activity-filter:hover {
+  border-color: #60774b;
+  color: #eaf1e9;
+}
+
+.activity-filter.active {
+  border-color: #759b3e;
+  background: rgba(185, 232, 108, .15);
+  color: #d4f69b;
+  font-weight: 650;
+}
+
+.tx-avatar.mined {
+  background: #292515;
+  color: #e7c96d;
+}
+
+.copy-button {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+}
+
+.copy-button svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.security-lock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.security-lock svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  flex: none;
+  margin: 0;
+  transform: translateY(-.5px);
+}
+
+@media (max-width: 620px) {
+  .address-row-actions {
+    flex-direction: column-reverse;
+    gap: 5px;
+  }
+
+  .address-row-actions .button {
+    min-width: 42px;
+    padding: 0 7px;
+  }
+}
+
+.page-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.page-controls:has(button:not([hidden])) {
+  margin-top: 12px;
+}
+
+.page-controls button[hidden] {
+  display: none;
+}

@@ -2,6 +2,9 @@ node_modules/
 release/
 dist/
 outputs/
+.rust-toolchain/
+target/
+rust-app/target/
 *.log
 .DS_Store
 Thumbs.db
