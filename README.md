@@ -8,8 +8,8 @@ The app never asks for a recovery phrase or private key. It does not read or sto
 
 | Platform | Download |
 | --- | --- |
-| Windows x64 | [v0.3.14 Tauri wallet](https://github.com/lieschenn/friotaioch-airgap-wallet/releases/tag/v0.3.14) |
-| Linux x64 | [v0.3.14 Tauri AppImage](https://github.com/lieschenn/friotaioch-airgap-wallet/releases/download/v0.3.14/Friotaioch-AirGap-Wallet-0.3.14-linux-x86_64.AppImage) |
+| Windows x64 | [v0.3.14 Tauri wallet](https://github.com/felipe-lsc/friotaioch-airgap-wallet/releases/tag/v0.3.14) |
+| Linux x64 | [v0.3.14 Tauri AppImage](https://github.com/felipe-lsc/friotaioch-airgap-wallet/releases/download/v0.3.14/Friotaioch-AirGap-Wallet-0.3.14-linux-x86_64.AppImage) |
 
 The release includes SHA-256 checksums for both platforms and source archives.
 
